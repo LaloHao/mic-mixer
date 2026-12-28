@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+	"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+<title>README.html</title>
+<meta http-equiv="Content-Type" content="application/xhtml+xml;charset=utf-8"/>
+<link rel="stylesheet" type="text/css" media="all" href="https://cdn.jsdelivr.net/npm/github-markdown-css/github-markdown.min.css"  />
+<link rel="stylesheet" type="text/css" media="all" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release/build/styles/github.min.css"  /><meta name='viewport' content='width=device-width, initial-scale=1, shrink-to-fit=no'><style> body { box-sizing: border-box; max-width: 740px; width: 100%; margin: 40px auto; padding: 0 10px; } </style><script id='MathJax-script' async src='https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js'></script><script src='https://cdn.jsdelivr.net/gh/highlightjs/cdn-release/build/highlight.min.js'></script><script>document.addEventListener('DOMContentLoaded', () => { document.body.classList.add('markdown-body'); document.querySelectorAll('pre[lang] > code').forEach((code) => { code.classList.add(code.parentElement.lang); }); document.querySelectorAll('pre > code').forEach((code) => { hljs.highlightBlock(code); }); });</script>
+</head>
+
+<body>
+
+<h1 id="mic-mixer">Mic Mixer</h1>
+<p>A virtual microphone that mixes your real microphone with your
+computer’s audio, plus a small app to control it. For Linux with
+PipeWire.</p>
+<figure>
+<img src="docs/share-apps.png" alt="Mic Mixer" />
+<figcaption aria-hidden="true">Mic Mixer</figcaption>
+</figure>
+<h2 id="problem">Problem</h2>
+<p>You’re presenting in a video call and want the others to hear a video
+or a demo playing on your computer. Many call apps can’t do it: Google
+Meet in Firefox, for example, has no “share audio” option, so the others
+only hear your microphone.</p>
+<h2 id="solution">Solution</h2>
+<p>Give the call app a microphone that already contains both: your voice
+and the audio you choose to share.</p>
+<pre><code>real microphone ──────────┐
+                          ├─► internal mix ─► &quot;Mic + Shared Audio&quot;  (your microphone in the call)
+apps → &quot;Shared Audio&quot; ────┤
+                          └─► your speakers (you keep hearing it)</code></pre>
+<p>It works with any app that lets you pick a microphone: Meet, Zoom,
+Discord, OBS, recorders.</p>
+<p>Only the apps you choose are shared, not the whole system. Sharing
+everything would also send the other people’s voices back to them, and
+they would hear an echo.</p>
+<h2 id="usage">Usage</h2>
+<ol type="1">
+<li>In the call app, pick <strong>Mic + Shared Audio</strong> as the
+microphone.</li>
+<li>Open <strong>Mic Mixer</strong> (KDE launcher, or
+<code>./mic_mixer.py</code>).</li>
+<li>Check the app whose audio you want to share.</li>
+</ol>
+<p>Play the video in a different app or browser than the call. Checking
+the call’s own browser shares all of its audio, including the other
+people’s voices.</p>
+<h2 id="the-app">The app</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Microphone</td>
+<td>Which real microphone goes into the mix.</td>
+</tr>
+<tr class="even">
+<td>Volume / Mute microphone</td>
+<td>Your voice’s level in the mix. Muting it here doesn’t affect other
+apps using the microphone.</td>
+</tr>
+<tr class="odd">
+<td>Only the checked apps</td>
+<td>Checked apps play through “Shared Audio” and go into the mix.</td>
+</tr>
+<tr class="even">
+<td>Whole system</td>
+<td>Shares everything going to your speakers. Only use it if the call
+doesn’t play through those speakers, otherwise there will be an
+echo.</td>
+</tr>
+<tr class="odd">
+<td>Volume / Mute shared audio</td>
+<td>Level of the shared audio in the mix.</td>
+</tr>
+<tr class="even">
+<td>Use as default microphone</td>
+<td>For apps that don’t let you pick a microphone.</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="docs/whole-system.png" alt="Whole system mode" />
+<figcaption aria-hidden="true">Whole system mode</figcaption>
+</figure>
+<p>The devices live in PipeWire and keep working while the app is
+closed. The app only changes connections
+(<code>pw-metadata target.object</code>) and volumes
+(<code>wpctl</code>) live.</p>
+<h2 id="install">Install</h2>
+<p>Requires PipeWire with WirePlumber (<code>pw-dump</code>,
+<code>pw-metadata</code>, <code>wpctl</code>) and PyQt6
+(<code>sudo apt install python3-pyqt6</code>).</p>
+<ol type="1">
+<li><p>Set your microphone in <code>pipewire/60-mic-mixer.conf</code>:
+replace the <code>target.object</code> of <code>micmixer.mic-in</code>
+with your mic’s name, from:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">wpctl</span> status</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">wpctl</span> inspect <span class="op">&lt;</span>mic id<span class="op">&gt;</span> <span class="kw">|</span> <span class="fu">grep</span> node.name</span></code></pre></div></li>
+<li><p>Install and restart PipeWire:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./install.sh</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">systemctl</span> <span class="at">--user</span> restart pipewire pipewire-pulse wireplumber</span></code></pre></div></li>
+<li><p>Restart the apps that were using audio. Chromium-based apps
+(Chrome, Electron apps like Slack or VS Code) don’t reconnect after a
+PipeWire restart and stop detecting the microphone until you reopen
+them.</p></li>
+</ol>
+<p><code>install.sh</code> symlinks the config into
+<code>~/.config/pipewire/pipewire.conf.d/</code> and the launcher into
+<code>~/.local/share/applications/</code>.</p>
+<h2 id="notes">Notes</h2>
+<ul>
+<li><strong>Why an internal mix:</strong> WirePlumber doesn’t link
+playback streams into an <code>Audio/Source/Virtual</code> node; it
+sends them to the speakers instead. So the mix is an internal sink, and
+a loopback exposes its monitor as a real <code>Audio/Source</code>.</li>
+<li><strong>Unplugged microphone:</strong> the input stays silent
+(<code>node.dont-fallback</code>) instead of falling back to the default
+source, which could be the mix itself and create a feedback loop.</li>
+<li><strong>Choosing another microphone in the app</strong> lasts until
+PipeWire restarts. To make it permanent, change
+<code>target.object</code> in the config.</li>
+<li><strong>WirePlumber remembers</strong> which sink each app was sent
+to, so an app you checked may keep playing through “Shared Audio” next
+time. Uncheck it to send it back to your speakers.</li>
+</ul>
+
+</body>
+</html>

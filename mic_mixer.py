@@ -8,6 +8,7 @@ volumes (wpctl), so everything keeps working while the app is closed.
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
@@ -24,6 +25,7 @@ SHARE_IN = "micmixer.share-in"  # captures what is being shared
 SHARE_OUT = "micmixer.share-out"
 # PipeWire's own or system streams that make no sense to share
 IGNORED_STREAMS = ("micmixer.", "speech-dispatcher")
+SETTINGS = Path.home() / ".config" / "mic-mixer" / "settings.json"
 
 
 def run(*args):
@@ -97,6 +99,18 @@ def get_volume(node_id):
     return float(out[1]), "[MUTED]" in out
 
 
+def load_settings():
+    try:
+        return json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(settings):
+    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS.write_text(json.dumps(settings, indent=2) + "\n")
+
+
 def describe(props):
     return (props.get("application.name") or props.get("node.description")
             or props.get("media.name") or props.get("node.name", "?"))
@@ -108,6 +122,7 @@ class MicMixer(QWidget):
         self.setWindowTitle("Mic Mixer")
         self.setMinimumWidth(420)
         self.pw = PipeWire()
+        self.settings = load_settings()
         layout = QVBoxLayout(self)
 
         hint = QLabel("In your call or recording app, pick <b>Mic + Shared Audio</b> "
@@ -190,10 +205,25 @@ class MicMixer(QWidget):
             run("wpctl", "set-mute", str(node_id), "1" if muted else "0")
 
     def on_mic_changed(self, index):
-        node_id = self.pw.node_id(MIC_IN)
-        if node_id is not None:
-            set_target(node_id, self.mic_combo.itemData(index))
+        self.settings["mic"] = self.mic_combo.itemData(index)
+        save_settings(self.settings)
+        self.apply_saved_mic()
         self.refresh()
+
+    def apply_saved_mic(self):
+        """Points the mix at the saved microphone if it's plugged in.
+
+        The choice is metadata, so PipeWire forgets it when it restarts; the
+        app re-applies it on every refresh. A missing mic is left alone, so
+        the config's mic keeps working until the saved one is plugged in.
+        """
+        saved = self.settings.get("mic")
+        node_id = self.pw.node_id(MIC_IN)
+        if not saved or node_id is None or self.pw.target_of(MIC_IN) == saved:
+            return
+        if self.pw.by_name(saved) is not None:
+            set_target(node_id, saved)
+            self.pw = PipeWire()
 
     def on_mode_changed(self):
         node_id = self.pw.node_id(SHARE_IN)
@@ -226,6 +256,7 @@ class MicMixer(QWidget):
                                 "exists and restart PipeWire.")
             return
 
+        self.apply_saved_mic()
         current_mic = self.pw.target_of(MIC_IN)
         if not self.mic_combo.view().isVisible():
             self.mic_combo.blockSignals(True)

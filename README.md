@@ -45,7 +45,7 @@ voices.
 
 | Control | What it does |
 |---|---|
-| Microphone | Which real microphone goes into the mix. |
+| Microphone | Which real microphone goes into the mix. The choice is saved and re-applied whenever the app is open. |
 | Volume / Mute microphone | Your voice's level in the mix. Muting it here doesn't affect other apps using the microphone. |
 | Only the checked apps | Checked apps play through "Shared Audio" and go into the mix. |
 | Whole system | Shares everything going to your speakers. Only use it if the call doesn't play through those speakers, otherwise there will be an echo. |
@@ -54,9 +54,13 @@ voices.
 
 ![Whole system mode](docs/whole-system.png)
 
-The devices live in PipeWire and keep working while the app is closed. The app
-only changes connections (`pw-metadata target.object`) and volumes (`wpctl`)
-live.
+Every control takes effect immediately; nothing needs a PipeWire restart. New
+apps show up in the list as soon as they play audio. The devices live in
+PipeWire and keep working while the app is closed; the app only changes
+connections (`pw-metadata target.object`) and volumes (`wpctl`) live.
+
+Restarting PipeWire is only needed after installing or editing
+`60-mic-mixer.conf`, because PipeWire reads it at startup.
 
 ## Install
 
@@ -91,11 +95,19 @@ and the launcher into `~/.local/share/applications/`.
   `Audio/Source/Virtual` node; it sends them to the speakers instead. So the
   mix is an internal sink, and a loopback exposes its monitor as a real
   `Audio/Source`.
-- **Unplugged microphone:** the input stays silent (`node.dont-fallback`)
-  instead of falling back to the default source, which could be the mix itself
-  and create a feedback loop.
-- **Choosing another microphone in the app** lasts until PipeWire restarts. To
-  make it permanent, change `target.object` in the config.
+- **Saved microphone:** the app stores your choice in
+  `~/.config/mic-mixer/settings.json`. PipeWire forgets live changes when it
+  restarts (reboot, logout), so after that the mix uses the config's
+  microphone until you open the app, which re-applies the saved one. To use
+  another microphone even without opening the app, change `target.object` in
+  the config.
+- **Unplugged microphone:** the mix falls back to your default microphone and
+  goes back to the chosen one when you plug it in again. All the microphone
+  nodes share one `node.link-group`, and WirePlumber never links nodes of the
+  same group, so the fallback can't pick the mix itself even when it's the
+  default microphone (that would be a feedback loop). `node.dont-fallback` is
+  not an option: with it, unplugging the mic makes PipeWire destroy the whole
+  loopback until the next restart.
 - **WirePlumber remembers** which sink each app was sent to, so an app you
   checked may keep playing through "Shared Audio" next time. Uncheck it to
   send it back to your speakers.
