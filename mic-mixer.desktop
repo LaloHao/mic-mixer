@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mic Mixer
+Comment=Microphone + computer audio for video calls
+Exec=/home/hao/dev/lalohao/mic-mixer/mic_mixer.py
+Icon=audio-input-microphone
+Categories=AudioVideo;Audio;
+Keywords=microphone;audio;meet;share;pipewire;
+StartupWMClass=mic-mixer
